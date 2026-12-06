@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#122f2a">
+  <title>Atlas Arena</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="brand" href="#training" aria-label="Atlas Arena home">
+        <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>Atlas <strong>Arena</strong></span>
+      </a>
+      <nav aria-label="Dashboard">
+        <a class="nav-link" href="#training" data-view="training" aria-current="page">
+          <span class="nav-icon chart-icon" aria-hidden="true"><i></i><i></i><i></i></span> Training
+        </a>
+        <a class="nav-link" href="#arena" data-view="arena">
+          <span class="nav-icon arena-icon" aria-hidden="true">◇</span> Arena
+        </a>
+        <a class="nav-link" href="#state" data-view="state">
+          <span class="nav-icon code-icon" aria-hidden="true">{ }</span> State lab
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="feed-dot" id="feed-dot" aria-hidden="true"></span>
+        <div><strong id="feed-status">Connecting</strong><span>Local training feed</span></div>
+      </div>
+    </aside>
+
+    <main id="main">
+      <section class="view" id="training-view" aria-labelledby="training-title">
+        <header class="page-head">
+          <div>
+            <h1 id="training-title">Training overview</h1>
+            <p>Follow your self-play run and open a match to see how your policies play.</p>
+          </div>
+          <span class="run-indicator" id="run-indicator">Waiting for run</span>
+        </header>
+
+        <div class="metrics-grid" aria-label="Recent training statistics">
+          <article class="metric"><h2>Episodes finished</h2><p id="metric-episodes">—</p><small id="metric-update">Across this training run</small></article>
+          <article class="metric"><h2>Learner win rate</h2><p id="metric-win">—</p><small>Recent training episodes</small></article>
+          <article class="metric"><h2>Mean return</h2><p id="metric-return">—</p><small>Reward across recent episodes</small></article>
+          <article class="metric"><h2>Training speed</h2><p id="metric-speed">—</p><small id="metric-device">Environment actions per second</small></article>
+        </div>
+
+        <div class="overview-grid">
+          <section class="panel chart-panel" aria-labelledby="chart-title">
+            <div class="panel-header">
+              <div><h2 id="chart-title">Learning curve</h2><p>Training metrics by update</p></div>
+              <label class="sr-only" for="chart-metric">Chart metric</label>
+              <select id="chart-metric" class="compact">
+                <option value="win_rate">Win rate</option>
+                <option value="mean_return">Mean return</option>
+                <option value="steps_per_second">Training speed</option>
+                <option value="policy_loss">Policy loss</option>
+                <option value="value_loss">Value loss</option>
+                <option value="entropy">Policy entropy</option>
+              </select>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="learning-chart" role="img" aria-label="Learning curve. Start a training run to see data here."></canvas>
+              <p id="chart-empty" class="chart-empty">Start a training run to see the curve.</p>
+            </div>
+          </section>
+
+          <section class="panel preview-panel" aria-labelledby="preview-title">
+            <div class="panel-header">
+              <div><h2 id="preview-title">The world board</h2><p id="board-summary">Atlas Arena opening position</p></div>
+              <a class="text-button" href="#arena">Open arena <span aria-hidden="true">↗</span></a>
+            </div>
+            <div class="map-wrap preview-map">
+              <canvas id="preview-map" role="img" aria-label="Atlas Arena opening position with three players"></canvas>
+            </div>
+            <div class="map-footer"><div class="seat-legend" id="preview-legend" aria-label="Player colors"></div></div>
+          </section>
+        </div>
+
+        <section class="panel table-panel" aria-labelledby="checkpoints-title">
+          <div class="panel-header">
+            <div><h2 id="checkpoints-title">Model checkpoints</h2><p id="checkpoints-description">Saved policies from this training run</p></div>
+          </div>
+          <div class="table-overflow">
+            <table>
+              <thead><tr><th scope="col">Checkpoint</th><th scope="col">Saved</th><th scope="col">Size</th><th scope="col"><span class="sr-only">Arena action</span></th></tr></thead>
+              <tbody id="checkpoint-rows"><tr><td class="table-empty" colspan="4">Checkpoints appear here after training saves them.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section class="view" id="arena-view" aria-labelledby="arena-title" hidden>
+        <header class="page-head">
+          <div><h1 id="arena-title">Arena</h1><p>Run two policies on the same board and replay every decision.</p></div>
+        </header>
+        <form class="panel controls-panel" id="arena-form">
+          <div class="fields">
+            <label>Policy A<select id="arena-first" class="model-select" data-default="heuristic"></select></label>
+            <label>Policy B<select id="arena-second" class="model-select" data-default="random"></select></label>
+            <label>Players<select id="arena-players"><option>3</option><option>4</option><option>5</option></select></label>
+            <label>Seed<input id="arena-seed" type="number" min="0" max="4294967295" value="24" required></label>
+            <button type="submit" class="primary" id="arena-run">Generate replay</button>
+          </div>
+          <p class="form-note" id="seat-order">Seat order: A · B · A</p>
+        </form>
+        <p class="status-line" id="arena-status" role="status"></p>
+        <div class="arena-grid">
+          <section class="panel board-panel" aria-labelledby="match-title">
+            <div class="panel-header">
+              <div><h2 id="match-title">Match replay</h2><p id="match-position">Opening position</p></div>
+              <span class="phase-pill" id="match-phase">Ready</span>
+            </div>
+            <div class="map-wrap large-map">
+              <canvas id="arena-map" role="img" aria-label="Replay board"></canvas>
+              <output class="map-tooltip" id="arena-tooltip" hidden></output>
+            </div>
+            <div class="map-footer"><div class="seat-legend" id="arena-legend" aria-label="Players and territory counts"></div></div>
+            <div class="playback" id="playback" aria-label="Replay controls">
+              <button class="secondary icon-button" id="replay-back" aria-label="Previous action" disabled>‹</button>
+              <button class="secondary" id="replay-play" disabled>Play</button>
+              <button class="secondary icon-button" id="replay-next" aria-label="Next action" disabled>›</button>
+              <label class="sr-only" for="replay-position">Replay action</label>
+              <input id="replay-position" type="range" min="0" max="0" value="0" disabled>
+              <label class="sr-only" for="replay-speed">Playback speed</label>
+              <select id="replay-speed" class="compact" aria-label="Playback speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="12">12×</option></select>
+            </div>
+            <details class="territory-details" id="arena-territories"><summary>Territory ownership</summary><ul></ul></details>
+          </section>
+          <section class="panel moves-panel" aria-labelledby="moves-title">
+            <div class="panel-header"><div><h2 id="moves-title">Action log</h2><p id="moves-count">Generate a replay to see actions.</p></div></div>
+            <ol id="moves-list" aria-label="Recent replay actions"></ol>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="state-view" aria-labelledby="state-title" hidden>
+        <header class="page-head">
+          <div><h1 id="state-title">State lab</h1><p>Load an Atlas Arena position and see what a policy does next.</p></div>
+        </header>
+        <div class="state-grid">
+          <section class="panel input-panel" aria-labelledby="import-title">
+            <div class="panel-header">
+              <div><h2 id="import-title">Game state</h2><p>Paste a position or upload a JSON file.</p></div>
+              <button class="text-button" id="load-example">Load example</button>
+            </div>
+            <form id="state-form">
+              <label class="sr-only" for="state-json">Game state JSON</label>
+              <textarea id="state-json" spellcheck="false" placeholder='{"players": 3, "phase": "attack", …}' required></textarea>
+              <div class="file-row">
+                <label class="secondary upload-label" for="state-file">Upload JSON
+                  <input type="file" id="state-file" accept=".json,application/json" class="sr-only">
+                </label>
+                <button type="button" class="secondary" id="state-preview">Preview</button>
+                <button type="button" class="secondary" id="state-download" disabled>Download state</button>
+              </div>
+              <div class="fields state-fields">
+                <label>Policy<select id="state-agent" class="model-select" data-default="heuristic"></select></label>
+                <label>Play through<select id="state-until">
+                  <option value="action">One action</option><option value="phase">Current phase</option>
+                  <option value="turn">Current turn</option><option value="game">Rest of game</option>
+                </select></label>
+              </div>
+              <button type="submit" class="primary" id="state-run">Play position</button>
+              <p class="status-line" id="state-status" role="status"></p>
+            </form>
+          </section>
+          <section class="panel board-panel" aria-labelledby="position-title">
+            <div class="panel-header">
+              <div><h2 id="position-title">Position</h2><p id="state-position">Load an example or import a position.</p></div>
+              <span class="phase-pill" id="state-phase">Ready</span>
+            </div>
+            <div class="map-wrap large-map">
+              <canvas id="state-map" role="img" aria-label="Imported game board"></canvas>
+              <output class="map-tooltip" id="state-tooltip" hidden></output>
+            </div>
+            <div class="map-footer"><div class="seat-legend" id="state-legend" aria-label="Players and territory counts"></div></div>
+            <details class="territory-details" id="state-territories"><summary>Territory ownership</summary><ul></ul></details>
+            <div class="position-actions">
+              <h3>Policy actions</h3>
+              <ol id="state-moves" aria-label="Actions played from the imported position"></ol>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

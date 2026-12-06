@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "risk-ai"
+version = "0.1.0"
+description = "Atlas Arena, a CUDA-enabled self-play lab for a multiplayer world-conquest board game"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26", "torch>=2.6"]
+
+[project.scripts]
+risk-ai = "risk_ai.__main__:main"
+risk-ai-dashboard = "risk_ai.dashboard:main"
+
+[tool.setuptools.packages.find]
+include = ["risk_ai", "risk_ai.*"]
+
+[tool.setuptools.package-data]
+risk_ai = ["static/*.html", "static/*.css", "static/*.js"]
