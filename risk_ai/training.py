@@ -15,6 +15,7 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
+from . import DEFAULT_RUN_DIRECTORY
 from .arena import Agent, dispatch, load_agent
 from .game import ACTION_COUNT, TERRITORY_COUNT, Game
 from .model import (
@@ -26,7 +27,7 @@ from .rewards import RewardWeights, position_value, terminal_reward
 
 @dataclass(frozen=True, slots=True)
 class TrainConfig:
-    run_dir: Path = Path("runs/default")
+    run_dir: Path = Path(DEFAULT_RUN_DIRECTORY)
     updates: int = 100
     envs: int = 96
     rollout_steps: int = 48

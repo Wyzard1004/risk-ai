@@ -2,7 +2,7 @@ import json
 from random import Random
 import unittest
 
-from risk_ai.board import ADJACENCY, TERRITORIES
+from risk_ai.board import ADJACENCY, BOARD_ID, EDGES, SEA_EDGES, TERRITORIES, WRAP_EDGES, board_data
 from risk_ai.game import ACTIONS, ACTION_IDS, Action, Game
 
 
@@ -50,17 +50,18 @@ class GameTests(unittest.TestCase):
         self.assertEqual((game.phase, game.remaining, game.troops[1]), ("attack", 0, 7))
 
     def test_fortification_allows_connected_nonadjacent_destination(self):
-        owners = [0, 0, 0] + [1] * (len(TERRITORIES) - 3)
+        source, link, target = 0, 1, 4
+        owners = [0 if tile in (source, link, target) else 1 for tile in range(len(TERRITORIES))]
         game = Game.from_dict({
             "players": 3, "phase": "fortify", "owners": owners,
             "troops": [7] + [1] * (len(TERRITORIES) - 1),
         })
-        self.assertNotIn(2, ADJACENCY[0])
-        game.step(ACTION_IDS[Action("fortify", source=0)])
-        action = ACTION_IDS[Action("fortify_move", target=2, amount=3)]
+        self.assertNotIn(target, ADJACENCY[source])
+        game.step(ACTION_IDS[Action("fortify", source=source)])
+        action = ACTION_IDS[Action("fortify_move", target=target, amount=3)]
         self.assertTrue(game.legal_mask()[action])
         game.step(action)
-        self.assertEqual(game.troops[:3], [1, 1, 7])
+        self.assertEqual([game.troops[tile] for tile in (source, link, target)], [1, 1, 7])
         self.assertEqual((game.turn_player, game.phase), (1, "reinforce"))
 
     def test_only_surviving_seat_wins_a_conquest(self):
@@ -85,6 +86,28 @@ class GameTests(unittest.TestCase):
             game.step(ACTION_IDS[Action("pass")])
         with self.assertRaisesRegex(ValueError, "integer"):
             game.step(1.0)
+
+    def test_earth_routes_are_connected_and_states_are_board_specific(self):
+        self.assertEqual(board_data()["id"], BOARD_ID)
+        self.assertEqual(len(EDGES), len(set(EDGES)))
+        self.assertTrue(set(WRAP_EDGES) <= set(SEA_EDGES) <= set(EDGES))
+        frontier = [0]
+        seen = {0}
+        for tile in frontier:
+            for neighbor in ADJACENCY[tile]:
+                if neighbor not in seen:
+                    seen.add(neighbor)
+                    frontier.append(neighbor)
+        self.assertEqual(len(seen), len(TERRITORIES))
+
+        state = Game().to_dict()
+        self.assertEqual(state["board"], BOARD_ID)
+        with self.assertRaisesRegex(ValueError, "different board"):
+            Game.from_dict(dict(state, board="other-board"))
+        state.pop("board")
+        self.assertEqual(Game.from_dict(state).to_dict()["board"], BOARD_ID)
+        with self.assertRaisesRegex(ValueError, "Meridian"):
+            Game.from_dict(dict(state, owners=state["owners"][:32], troops=state["troops"][:32]))
 
 
 if __name__ == "__main__":

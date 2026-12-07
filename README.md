@@ -1,6 +1,6 @@
 # Atlas Arena
 
-Atlas Arena is a reinforcement-learning lab for a 3–5-player world-conquest board game. It includes a fictional world map, a playable game engine, a self-play trainer, and a browser dashboard for inspecting training and replaying games.
+Atlas Arena is a reinforcement-learning lab for a 3–5-player world-conquest game. Play on an Earth board with 40 original territories, edit positions on the map, and train and evaluate policies against each other.
 
 ## Install
 
@@ -20,35 +20,43 @@ python -m pip install -e .
 python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
 ```
 
+## Play and edit
+
+```sh
+python -m risk_ai dashboard
+```
+
+Open `http://127.0.0.1:8765`. In **Play**, choose a seat and an opponent policy, then pick territories on the map or with the keyboard-accessible selectors. AI players act between your turns, including when you need to roll defense dice. Your current game can be recovered on browser refresh while the dashboard server is running.
+
+In **State editor**, select a territory to set its owner and troop count. Use the position controls to set the phase, active player, turn, and cards. Choose a policy and how far to advance the edited position.
+
 ## Train and watch
 
 ```sh
-python -m risk_ai train --device auto --players 3 4 5 --updates 30 --run-dir runs/default
-python -m risk_ai dashboard --run-dir runs/default
+python -m risk_ai train --device auto --players 3 4 5 --updates 30
 ```
 
-Run the dashboard in a second terminal and open `http://127.0.0.1:8765`. The trainer writes metrics and model checkpoints to the run folder. The dashboard reads those files while training continues.
+The default `runs/world` directory stores metrics and checkpoints for the Earth board. The dashboard reads those files while training continues. Checkpoints are tied to their training board. Earlier Meridian runs are kept in `runs/default`.
 
 Set `--heuristic-weight 0` to train a policy without heuristic assistance. The default schedule starts with a heuristic prior and decays it to zero over 100 updates. Use `--device cuda` to require CUDA or `--device cpu` for a CPU run.
 
-The **Arena** tab places two selected policies in alternating seats and records the game for playback. The **State lab** accepts pasted or uploaded JSON and can run the selected policy for an action, a phase, a turn, or the rest of the game. Load the built-in example for the complete state format. Territory indices follow the order in [`risk_ai/board.py`](risk_ai/board.py).
+The **Arena** tab places two selected policies in alternating seats and records the game for playback.
 
 ## Evaluate and continue training
 
 Play a four-seat tournament with two checkpoints and two heuristic seats. The tournament rotates the seat assignments and can export a separate replay.
 
 ```sh
-python -m risk_ai arena --agents runs/default/checkpoints/update-000010.pt runs/default/checkpoints/update-000030.pt --players 4 --games 12 --replay runs/default/sample-replay.json
+python -m risk_ai arena --agents runs/world/checkpoints/update-000010.pt runs/world/checkpoints/update-000030.pt --players 4 --games 12 --replay runs/world/sample-replay.json
 ```
 
 Use `--opponent` to put a saved policy in the training arena. The other opponent seats come from the rotating league of frozen self-play snapshots. Resume restores the model, optimizer, and counters, and starts new matches.
 
 ```sh
-python -m risk_ai train --resume runs/default/checkpoints/update-000030.pt --opponent runs/default/checkpoints/update-000010.pt --updates 20 --run-dir runs/default
-python -m risk_ai play-state position.json --agent runs/default/checkpoints/update-000030.pt --until turn --output runs/result.json
+python -m risk_ai train --resume runs/world/checkpoints/update-000030.pt --opponent runs/world/checkpoints/update-000010.pt --updates 20
 ```
 
-`position.json` can come from **Download state** in the dashboard. Run `python -m risk_ai train --help` for the full list of training controls. Pass `--rewards weights.json` to override any of the defaults from [`risk_ai/rewards.py`](risk_ai/rewards.py).
+Run `python -m risk_ai train --help` for the full list of training controls. Pass `--rewards weights.json` to override the default reward weights. [Reward definitions](risk_ai/rewards.py)
 
 ## Performance
 
@@ -56,7 +64,7 @@ CUDA batches the learner's decisions and PPO updates. Training uses pinned stagi
 
 The metrics file records rollout and PPO update time separately. Increase `--envs` to batch more games or `--batch-size` to batch more optimizer samples. The dashboard uses CPU for low-latency inference on a single board.
 
-The table shows median throughput over the final four updates of an eight-update benchmark on an RTX 500 Ada laptop GPU with 96 simultaneous games, 48 learner steps per rollout, and one league snapshot per update.
+The table shows median throughput over the final four updates of an eight-update benchmark on the earlier Meridian board. The benchmark ran on an RTX 500 Ada laptop GPU with 96 simultaneous games, 48 learner steps per rollout, and one league snapshot per update.
 
 | Learner | Frozen opponents | Game actions/s | PPO seconds/update |
 | --- | --- | ---: | ---: |
@@ -66,7 +74,7 @@ The table shows median throughput over the final four updates of an eight-update
 
 ## Game rules
 
-The Meridian board has 32 territories in six regions. Land borders and sea lanes are bidirectional.
+The Earth board has 40 territories in six regions. Land borders and sea lanes are bidirectional. The coastlines use public-domain geographic data. [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/)
 
 | Phase | Rules |
 | --- | --- |

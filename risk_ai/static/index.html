@@ -6,7 +6,10 @@
   <meta name="theme-color" content="#122f2a">
   <title>Atlas Arena</title>
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/editor.css">
+  <script src="/editor.js" defer></script>
   <script src="/app.js" defer></script>
+  <script src="/play.js" defer></script>
 </head>
 <body>
   <div class="layout">
@@ -22,8 +25,11 @@
         <a class="nav-link" href="#arena" data-view="arena">
           <span class="nav-icon arena-icon" aria-hidden="true">◇</span> Arena
         </a>
+        <a class="nav-link" href="#play" data-view="play">
+          <span class="nav-icon play-icon" aria-hidden="true">▶</span> Play
+        </a>
         <a class="nav-link" href="#state" data-view="state">
-          <span class="nav-icon code-icon" aria-hidden="true">{ }</span> State lab
+          <span class="nav-icon code-icon" aria-hidden="true">⌖</span> State editor
         </a>
       </nav>
       <div class="sidebar-footer">
@@ -138,53 +144,128 @@
         </div>
       </section>
 
+      <section class="view" id="play-view" aria-labelledby="play-title" hidden>
+        <header class="page-head">
+          <div><h1 id="play-title">Play against AI</h1><p>Choose your seat and take on a saved model or a built-in opponent.</p></div>
+        </header>
+        <form class="panel controls-panel" id="play-form">
+          <div class="fields play-fields">
+            <label>Players<select id="play-players"><option>3</option><option>4</option><option>5</option></select></label>
+            <label>Your seat<select id="play-seat"><option value="0">Player 1</option></select></label>
+            <label>Opponent policy<select id="play-agent" class="model-select" data-default="heuristic"></select></label>
+            <label>Seed<input id="play-seed" type="number" min="0" max="4294967295" placeholder="Random" aria-label="Seed (optional)" /></label>
+            <button type="submit" class="primary" id="play-start">Start game</button>
+          </div>
+        </form>
+        <p class="status-line" id="play-status" role="status"></p>
+        <div class="arena-grid play-grid">
+          <section class="panel board-panel" aria-labelledby="play-board-title">
+            <div class="panel-header">
+              <div><h2 id="play-board-title">World board</h2><p id="play-position">Start a game to take your seat.</p></div>
+              <span class="phase-pill" id="play-phase">Ready</span>
+            </div>
+            <div class="map-wrap large-map">
+              <canvas id="play-map" class="interactive-map" role="img" aria-label="World board for your game"></canvas>
+              <output class="map-tooltip" id="play-tooltip" hidden></output>
+            </div>
+            <div class="map-footer"><div class="seat-legend" id="play-legend" aria-label="Players and territory counts"></div></div>
+            <details class="territory-details" id="play-territories"><summary>Territory ownership</summary><ul></ul></details>
+          </section>
+          <div class="play-side">
+            <section class="panel" aria-labelledby="play-action-title">
+              <div class="panel-header">
+                <div><h2 id="play-action-title">Your move</h2><p id="play-instruction">Select Start game to begin.</p></div>
+              </div>
+              <div class="play-controls">
+                <div id="play-resources" class="play-resources" aria-label="Your troops and cards" hidden></div>
+                <label id="play-source-field" hidden>From<select id="play-source"></select></label>
+                <label id="play-target-field" hidden><span id="play-target-label">Territory</span><select id="play-target"></select></label>
+                <div id="play-actions" class="play-actions" aria-label="Legal actions"></div>
+              </div>
+            </section>
+            <section class="panel moves-panel" aria-labelledby="play-log-title">
+              <div class="panel-header"><div><h2 id="play-log-title">Battle log</h2><p>Most recent actions first</p></div></div>
+              <ol id="play-log" aria-label="Recent match actions"></ol>
+            </section>
+          </div>
+        </div>
+      </section>
+
       <section class="view" id="state-view" aria-labelledby="state-title" hidden>
         <header class="page-head">
-          <div><h1 id="state-title">State lab</h1><p>Load an Atlas Arena position and see what a policy does next.</p></div>
+          <div><h1 id="state-title">State editor</h1><p>Set up a position on the map and see how a policy plays it.</p></div>
+          <div class="editor-example">
+            <label for="state-example-players">Example players</label>
+            <select id="state-example-players" class="compact"><option>3</option><option>4</option><option>5</option></select>
+            <button class="secondary" id="load-example" type="button" disabled>Load example</button>
+          </div>
         </header>
         <div class="state-grid">
-          <section class="panel input-panel" aria-labelledby="import-title">
-            <div class="panel-header">
-              <div><h2 id="import-title">Game state</h2><p>Paste a position or upload a JSON file.</p></div>
-              <button class="text-button" id="load-example">Load example</button>
-            </div>
-            <form id="state-form">
-              <label class="sr-only" for="state-json">Game state JSON</label>
-              <textarea id="state-json" spellcheck="false" placeholder='{"players": 3, "phase": "attack", …}' required></textarea>
-              <div class="file-row">
-                <label class="secondary upload-label" for="state-file">Upload JSON
-                  <input type="file" id="state-file" accept=".json,application/json" class="sr-only">
-                </label>
-                <button type="button" class="secondary" id="state-preview">Preview</button>
-                <button type="button" class="secondary" id="state-download" disabled>Download state</button>
-              </div>
-              <div class="fields state-fields">
-                <label>Policy<select id="state-agent" class="model-select" data-default="heuristic"></select></label>
-                <label>Play through<select id="state-until">
-                  <option value="action">One action</option><option value="phase">Current phase</option>
-                  <option value="turn">Current turn</option><option value="game">Rest of game</option>
-                </select></label>
-              </div>
-              <button type="submit" class="primary" id="state-run">Play position</button>
-              <p class="status-line" id="state-status" role="status"></p>
-            </form>
-          </section>
           <section class="panel board-panel" aria-labelledby="position-title">
             <div class="panel-header">
-              <div><h2 id="position-title">Position</h2><p id="state-position">Load an example or import a position.</p></div>
+              <div><h2 id="position-title">Position</h2><p id="state-position">Loading the map…</p></div>
               <span class="phase-pill" id="state-phase">Ready</span>
             </div>
             <div class="map-wrap large-map">
-              <canvas id="state-map" role="img" aria-label="Imported game board"></canvas>
+              <canvas id="state-map" role="img" aria-label="Position editor map" aria-describedby="state-map-tip"></canvas>
               <output class="map-tooltip" id="state-tooltip" hidden></output>
             </div>
             <div class="map-footer"><div class="seat-legend" id="state-legend" aria-label="Players and territory counts"></div></div>
-            <details class="territory-details" id="state-territories"><summary>Territory ownership</summary><ul></ul></details>
-            <div class="position-actions">
+            <p class="editor-map-tip" id="state-map-tip">Select a territory on the map or in the territory list to edit it.</p>
+            <div class="position-actions" id="state-actions" hidden>
               <h3>Policy actions</h3>
-              <ol id="state-moves" aria-label="Actions played from the imported position"></ol>
+              <ol id="state-moves" aria-label="Actions played from the edited position"></ol>
             </div>
           </section>
+          <form id="state-form" class="panel editor-controls">
+            <fieldset id="state-properties" disabled>
+              <div class="editor-block">
+                <h2>Territory</h2>
+                <div class="editor-fields">
+                  <label class="editor-wide">Select territory<select id="state-territory"></select></label>
+                  <label>Owner<select id="state-owner"></select></label>
+                  <label>Troops<input type="number" id="state-troops" min="0" max="9999" step="1" required></label>
+                </div>
+              </div>
+              <div class="editor-block">
+                <h2>Game position</h2>
+                <div class="editor-fields">
+                  <label>Phase<select id="state-edit-phase"></select></label>
+                  <label>Turn player<select id="state-player"></select></label>
+                  <label>Turn number<input type="number" id="state-turn" min="0" step="1" required></label>
+                  <label id="state-remaining-field">Deployable troops<input type="number" id="state-remaining" min="1" max="9999" step="1" required></label>
+                </div>
+                <p id="state-phase-note" class="editor-note" hidden></p>
+                <div id="state-reserves" class="editor-fields editor-conditional" hidden></div>
+                <div id="state-battle" class="editor-fields editor-conditional" hidden>
+                  <label class="editor-wide">Source territory<select id="state-source"></select></label>
+                  <label class="editor-wide" id="state-target-field">Target territory<select id="state-target"></select></label>
+                  <label id="state-dice-field">Committed dice<select id="state-dice"></select></label>
+                </div>
+                <details class="editor-more">
+                  <summary>Cards and turn options</summary>
+                  <div id="state-hands"></div>
+                  <div class="editor-fields editor-conditional">
+                    <label>Prior card trades<input type="number" id="state-trades" min="0" max="9999" step="1" required></label>
+                    <label>Turn limit<input type="number" id="state-limit" min="1" max="9999" step="1" required></label>
+                    <label class="editor-check editor-wide"><input type="checkbox" id="state-captured"> Territory captured this turn</label>
+                  </div>
+                </details>
+              </div>
+              <div class="editor-block">
+                <h2>Play position</h2>
+                <div class="editor-fields">
+                  <label>Policy<select id="state-agent" class="model-select" data-default="heuristic"></select></label>
+                  <label>Play through<select id="state-until">
+                    <option value="action">One action</option><option value="phase">Current phase</option>
+                    <option value="turn">Current turn</option><option value="game">Rest of game</option>
+                  </select></label>
+                </div>
+                <button type="submit" class="primary editor-run" id="state-run">Run policy</button>
+              </div>
+            </fieldset>
+            <p class="status-line editor-status" id="state-status" role="status"></p>
+          </form>
         </div>
       </section>
     </main>

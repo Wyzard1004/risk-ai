@@ -12,12 +12,12 @@ import numpy as np
 import torch
 from torch import nn
 
-from .board import TERRITORIES
+from .board import BOARD_ID, TERRITORIES
 from .game import ACTION_COUNT, ACTIONS, PHASES, Game
 from .heuristic import action_scores
 
 FEATURE_VERSION = 1
-CHECKPOINT_VERSION = 1
+CHECKPOINT_VERSION = 2
 ACTION_SIGNATURE = sha256(repr([(item.kind, item.source, item.target, item.amount) for item in ACTIONS]).encode()).hexdigest()
 TERRITORY_COUNT = len(TERRITORIES)
 TERRITORY_FEATURES = 9
@@ -198,6 +198,7 @@ def checkpoint_metadata(model: ActorCritic, heuristic_weight: float) -> dict:
     return {
         "checkpoint_version": CHECKPOINT_VERSION,
         "feature_version": FEATURE_VERSION,
+        "board": BOARD_ID,
         "action_signature": ACTION_SIGNATURE,
         "width": model.width,
         "heuristic_weight": heuristic_weight,
@@ -207,6 +208,8 @@ def checkpoint_metadata(model: ActorCritic, heuristic_weight: float) -> dict:
 
 def read_checkpoint(path: Path) -> dict:
     data = torch.load(path, map_location="cpu", weights_only=True)
+    if isinstance(data, dict) and data.get("board") != BOARD_ID:
+        raise ValueError(f"{path.name} was trained for a different board. Choose an Earth board checkpoint.")
     if (
         not isinstance(data, dict)
         or data.get("checkpoint_version") != CHECKPOINT_VERSION

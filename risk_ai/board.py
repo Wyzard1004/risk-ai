@@ -1,6 +1,10 @@
-"""The Meridian atlas and its sea lanes."""
+"""An independent Earth board with geographic regions and custom routes."""
 
 from dataclasses import asdict, dataclass
+
+from ._coastlines import COASTLINES
+
+BOARD_ID = "earth-40-v1"
 
 
 @dataclass(frozen=True, slots=True)
@@ -17,90 +21,82 @@ class Region:
     bonus: int
     color: str
     outline: tuple[tuple[int, int], ...]
+    islands: tuple[tuple[tuple[int, int], ...], ...]
+
+
+def _region(index: int, name: str, bonus: int, color: str) -> Region:
+    outline, *islands = COASTLINES[index]
+    return Region(name, bonus, color, outline, tuple(islands))
 
 
 REGIONS = (
-    Region("Aster Isles", 2, "#ad663b", (
-        (45, 188), (61, 133), (119, 90), (179, 85), (204, 58), (264, 89),
-        (276, 133), (258, 182), (222, 208), (193, 263), (132, 264),
-        (113, 221), (68, 218),
-    )),
-    Region("Verdant Reach", 2, "#577944", (
-        (118, 341), (155, 303), (214, 306), (248, 329), (287, 338), (324, 372),
-        (316, 418), (289, 436), (272, 477), (237, 506), (226, 549),
-        (191, 535), (177, 488), (140, 454), (144, 406),
-    )),
-    Region("Iron Coast", 3, "#576c96", (
-        (337, 150), (370, 118), (384, 84), (430, 62), (465, 91), (512, 82),
-        (551, 112), (552, 162), (572, 198), (541, 236), (493, 230),
-        (463, 254), (413, 242), (395, 218), (352, 213),
-    )),
-    Region("Saffron Basin", 3, "#bc8d39", (
-        (372, 339), (413, 303), (449, 315), (484, 281), (532, 302), (575, 307),
-        (616, 340), (606, 373), (625, 417), (601, 459), (556, 473),
-        (543, 517), (493, 523), (464, 495), (429, 475), (421, 444),
-        (388, 422), (398, 387),
-    )),
-    Region("Jade Expanse", 4, "#4b827a", (
-        (599, 127), (632, 91), (684, 81), (711, 52), (759, 61), (795, 89),
-        (835, 73), (891, 101), (906, 135), (942, 174), (953, 227), (905, 254),
-        (880, 291), (827, 291), (798, 315), (748, 304), (724, 271),
-        (680, 269), (659, 236), (615, 218), (626, 172),
-    )),
-    Region("Coral Crown", 2, "#966779", (
-        (691, 453), (730, 408), (774, 405), (805, 372), (850, 380), (877, 401),
-        (923, 403), (958, 432), (935, 467), (944, 498), (908, 538),
-        (856, 530), (823, 558), (780, 541), (739, 512), (717, 515),
-    )),
+    _region(0, "North America", 4, "#ad663b"),
+    _region(1, "South America", 3, "#577944"),
+    _region(2, "Europe", 4, "#576c96"),
+    _region(3, "Africa", 4, "#bc8d39"),
+    _region(4, "Asia", 6, "#4b827a"),
+    _region(5, "Oceania", 3, "#966779"),
 )
 
 TERRITORIES = (
-    Territory("Gannet", 0, 102, 158),
-    Territory("Windward", 0, 187, 119),
-    Territory("Kingswake", 0, 235, 160),
-    Territory("Bracken Bay", 0, 151, 195),
-    Territory("Low Aster", 0, 168, 235),
-    Territory("Fernbank", 1, 176, 351),
-    Territory("Rainmarch", 1, 247, 354),
-    Territory("Shaleport", 1, 284, 401),
-    Territory("Canopy", 1, 185, 429),
-    Territory("Sunroot", 1, 216, 498),
-    Territory("Frostmere", 2, 416, 116),
-    Territory("Greyhaven", 2, 501, 124),
-    Territory("Anvil Bay", 2, 385, 175),
-    Territory("Northgate", 2, 456, 179),
-    Territory("Redoubt", 2, 518, 200),
-    Territory("Glass Wells", 3, 432, 354),
-    Territory("Ochre Steppe", 3, 508, 329),
-    Territory("Morrow Dunes", 3, 565, 373),
-    Territory("Emberwell", 3, 452, 419),
-    Territory("Salt Meridian", 3, 520, 471),
-    Territory("Wintergrass", 4, 671, 132),
-    Territory("Cloudpine", 4, 749, 105),
-    Territory("Kestrel Sound", 4, 860, 128),
-    Territory("Jade Gate", 4, 687, 209),
-    Territory("Longriver", 4, 780, 189),
-    Territory("Dawnstrand", 4, 894, 211),
-    Territory("Pearl Delta", 4, 789, 265),
-    Territory("Shellwater", 5, 753, 452),
-    Territory("Lantern Isle", 5, 816, 422),
-    Territory("East Shoal", 5, 902, 443),
-    Territory("Cinder Cay", 5, 802, 509),
-    Territory("Blueglass", 5, 890, 502),
+    Territory("Pacific Cordillera", 0, 106, 126),
+    Territory("Great Plains", 0, 214, 202),
+    Territory("Boreal Shield", 0, 233, 134),
+    Territory("Atlantic Seaboard", 0, 286, 191),
+    Territory("Mexican Plateau", 0, 217, 267),
+    Territory("Central Isthmus", 0, 267, 301),
+    Territory("Greenland", 0, 383, 88),
+    Territory("Caribbean Lowlands", 1, 306, 328),
+    Territory("Pacific Andes", 1, 292, 400),
+    Territory("Amazon Basin", 1, 328, 377),
+    Territory("Brazilian Highlands", 1, 369, 423),
+    Territory("Paraná Basin", 1, 344, 468),
+    Territory("Southern Cone", 1, 308, 529),
+    Territory("Atlantic Isles", 2, 489, 145),
+    Territory("Iberian Plateau", 2, 489, 202),
+    Territory("North Sea Coast", 2, 519, 157),
+    Territory("Baltic Highlands", 2, 553, 111),
+    Territory("Danube Basin", 2, 561, 183),
+    Territory("Eastern Plain", 2, 611, 145),
+    Territory("Maghreb Coast", 3, 489, 233),
+    Territory("Western Sahel", 3, 486, 293),
+    Territory("Guinea Coast", 3, 483, 328),
+    Territory("Congo Basin", 3, 561, 366),
+    Territory("Nile Valley", 3, 583, 274),
+    Territory("East African Rift", 3, 597, 366),
+    Territory("Southern Plateau", 3, 567, 449),
+    Territory("West Siberia", 4, 689, 122),
+    Territory("Pacific Siberia", 4, 875, 122),
+    Territory("Caspian Steppe", 4, 672, 195),
+    Territory("Anatolian Crossroads", 4, 600, 214),
+    Territory("Arabian Highlands", 4, 631, 271),
+    Territory("Indus and Ganges", 4, 711, 259),
+    Territory("Himalayan Plateau", 4, 744, 233),
+    Territory("East Asian Rim", 4, 808, 206),
+    Territory("Southeast Peninsula", 4, 792, 297),
+    Territory("Maritime Asia", 4, 817, 354),
+    Territory("New Guinea Highlands", 5, 894, 377),
+    Territory("Western Outback", 5, 836, 445),
+    Territory("Eastern Ranges", 5, 908, 464),
+    Territory("Aotearoa", 5, 975, 518),
 )
 
-# Each route is bidirectional. Cross-region routes are sea lanes.
-EDGES = (
-    (0, 1), (0, 3), (1, 2), (1, 3), (2, 3), (2, 4), (3, 4),
-    (5, 6), (5, 8), (6, 7), (6, 8), (7, 9), (8, 9),
-    (10, 11), (10, 12), (10, 13), (11, 13), (11, 14), (12, 13), (13, 14),
-    (15, 16), (15, 18), (16, 17), (16, 18), (17, 18), (17, 19), (18, 19),
-    (20, 21), (20, 23), (21, 22), (21, 24), (22, 24), (22, 25), (23, 24),
-    (23, 26), (24, 25), (24, 26), (25, 26),
-    (27, 28), (27, 30), (28, 29), (28, 30), (29, 31), (30, 31),
-    (0, 22), (2, 10), (4, 5), (6, 12), (7, 15), (11, 20), (14, 16),
-    (14, 23), (17, 23), (19, 27), (25, 29), (26, 28),
+# Route endpoints are territory indices. Every route is bidirectional.
+LAND_EDGES = (
+    (0, 1), (0, 2), (1, 2), (1, 3), (1, 4), (2, 3), (3, 4), (4, 5), (5, 7),
+    (7, 8), (7, 9), (8, 9), (8, 10), (8, 11), (9, 10), (10, 11), (11, 12),
+    (14, 15), (15, 16), (15, 17), (16, 17), (16, 18), (17, 18), (18, 26), (18, 28), (18, 29),
+    (19, 20), (19, 23), (20, 21), (20, 23), (21, 22), (22, 23), (22, 24), (22, 25),
+    (23, 24), (23, 29), (24, 25),
+    (26, 27), (26, 28), (26, 32), (26, 33), (27, 33), (28, 29), (28, 30), (28, 31),
+    (28, 32), (29, 30), (30, 31), (31, 32), (32, 33), (32, 34), (33, 34), (34, 35), (37, 38),
 )
+SEA_EDGES = (
+    (0, 27), (2, 6), (3, 13), (6, 13), (10, 21), (13, 15), (14, 19), (17, 29),
+    (24, 30), (35, 36), (35, 37), (36, 37), (36, 38), (38, 39),
+)
+WRAP_EDGES = ((0, 27),)
+EDGES = tuple(sorted(LAND_EDGES + SEA_EDGES))
 
 
 def _build_adjacency() -> tuple[tuple[int, ...], ...]:
@@ -120,7 +116,10 @@ REGION_TERRITORIES = tuple(
 
 def board_data() -> dict:
     return {
+        "id": BOARD_ID,
         "territories": [dict(id=index, **asdict(tile)) for index, tile in enumerate(TERRITORIES)],
         "regions": [dict(id=index, **asdict(region)) for index, region in enumerate(REGIONS)],
         "edges": EDGES,
+        "sea_edges": SEA_EDGES,
+        "wrap_edges": WRAP_EDGES,
     }

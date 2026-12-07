@@ -4,6 +4,8 @@ import argparse
 import json
 from pathlib import Path
 
+from . import DEFAULT_RUN_DIRECTORY
+
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -11,7 +13,7 @@ def main(argv: list[str] | None = None) -> None:
 
     training = commands.add_parser("train", help="Train with masked PPO and league self-play",
                                    argument_default=argparse.SUPPRESS)
-    training.add_argument("--run-dir", type=Path, help="Metrics and checkpoints directory (runs/default)")
+    training.add_argument("--run-dir", type=Path, help=f"Metrics and checkpoints directory ({DEFAULT_RUN_DIRECTORY})")
     training.add_argument("--updates", type=int, help="Number of PPO updates (100)")
     training.add_argument("--envs", type=int, help="Simultaneous games (96)")
     training.add_argument("--rollout-steps", type=int, help="Learner decisions per game per update (48)")
@@ -61,7 +63,7 @@ def main(argv: list[str] | None = None) -> None:
     state.add_argument("--output", type=Path, help="Save the resulting state and replay frames to JSON")
 
     dashboard = commands.add_parser("dashboard", help="Start the browser dashboard")
-    dashboard.add_argument("--run-dir", type=Path, default=Path("runs/default"))
+    dashboard.add_argument("--run-dir", type=Path, default=Path(DEFAULT_RUN_DIRECTORY))
     dashboard.add_argument("--host", default="127.0.0.1")
     dashboard.add_argument("--port", type=int, default=8765)
     dashboard.add_argument("--device", default="cpu")

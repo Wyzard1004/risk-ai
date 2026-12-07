@@ -1,10 +1,10 @@
-"""Seedable rules and stable action IDs for the Meridian board."""
+"""Seedable rules and stable action IDs for the Atlas Arena board."""
 
 from dataclasses import asdict, dataclass
 from operator import index
 from random import Random
 
-from .board import ADJACENCY, REGIONS, REGION_TERRITORIES, TERRITORIES
+from .board import ADJACENCY, BOARD_ID, REGIONS, REGION_TERRITORIES, TERRITORIES
 
 TERRITORY_COUNT = len(TERRITORIES)
 MAX_PLAYERS = 5
@@ -353,7 +353,7 @@ class Game:
 
     def to_dict(self, include_rng: bool = True) -> dict:
         state = {key: getattr(self, key) for key in STATE_FIELDS}
-        state.update(version=1, done=self.done, owners=self.owners.copy(), troops=self.troops.copy(),
+        state.update(version=1, board=BOARD_ID, done=self.done, owners=self.owners.copy(), troops=self.troops.copy(),
                      hands=[hand.copy() for hand in self.hands], setup_reserves=self.setup_reserves.copy())
         if include_rng:
             version, numbers, gaussian = self._rng.getstate()
@@ -366,6 +366,10 @@ class Game:
             raise ValueError("state must be a version 1 JSON object")
         if not {"players", "owners", "troops", "phase"} <= state.keys():
             raise ValueError("state must include players, owners, troops and phase")
+        if state.get("board", BOARD_ID) != BOARD_ID:
+            raise ValueError(f"This position belongs to a different board. The active board is {BOARD_ID}.")
+        if "board" not in state and isinstance(state["owners"], list) and len(state["owners"]) == 32:
+            raise ValueError("This position uses the previous 32-territory Meridian board. The Earth board has 40 territories.")
         game = cls(state["players"], seed, state.get("max_turns", 200))
         for key in STATE_FIELDS:
             if key in state:

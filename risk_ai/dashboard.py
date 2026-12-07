@@ -1,4 +1,4 @@
-"""Local dashboard for training runs, model exhibitions, and state analysis."""
+"""Local dashboard for training, AI matches, and state editing."""
 
 from __future__ import annotations
 
@@ -13,12 +13,18 @@ from pathlib import Path
 from random import Random
 from urllib.parse import urlparse
 
+from . import DEFAULT_RUN_DIRECTORY
 from .board import board_data
 from .game import Game
+from .match import MatchNotFound, MatchStore, StaleMatch
 
 
 STATIC = Path(__file__).parent / "static"
-ASSETS = {"/": "index.html", "/style.css": "style.css", "/app.js": "app.js"}
+ASSETS = {"/": "index.html", **{f"/{name}": name for name in ("style.css", "app.js", "play.js", "editor.js", "editor.css")}}
+POST_ROUTES = (
+    "/api/replay", "/api/state/step", "/api/state/example", "/api/state/validate",
+    "/api/play/new", "/api/play/move", "/api/play/advance",
+)
 BUILTINS = ("heuristic", "random")
 PREVIEW_SEED = 24
 REPLAY_LIMIT = 12_000
@@ -128,7 +134,7 @@ def _state_step(run_dir: Path, device: str, payload: dict) -> dict:
 
     raw_state = payload.get("state")
     if not isinstance(raw_state, dict):
-        raise ValueError("Paste a JSON object containing a game state.")
+        raise ValueError("The position is missing board and game details.")
     seed = _integer(payload, "seed", PREVIEW_SEED, 0, 2**32 - 1)
     until = payload.get("until", "action")
     if until not in ("action", "phase", "turn", "game"):
@@ -147,6 +153,8 @@ def _opening(players: int, seed: int) -> dict:
 
 
 def _handler(run_dir: Path, device: str) -> type[BaseHTTPRequestHandler]:
+    matches = MatchStore()
+
     class DashboardHandler(BaseHTTPRequestHandler):
         def _send(self, body: bytes, content_type: str, status: HTTPStatus = HTTPStatus.OK) -> None:
             compressed = len(body) > 4096 and "gzip" in self.headers.get("Accept-Encoding", "")
@@ -177,12 +185,17 @@ def _handler(run_dir: Path, device: str) -> type[BaseHTTPRequestHandler]:
                 self._json({"run": run_dir.name, "metrics": _metrics(run_dir), "checkpoints": _checkpoints(run_dir)})
             elif route == "/api/board":
                 self._json({"board": board_data(), "opening": _opening(players=3, seed=PREVIEW_SEED)})
+            elif route.startswith("/api/play/"):
+                try:
+                    self._json(matches.get(route.removeprefix("/api/play/")))
+                except (MatchNotFound, ValueError) as exc:
+                    self._json({"error": str(exc)}, HTTPStatus.NOT_FOUND)
             else:
                 self._json({"error": "This route does not exist."}, HTTPStatus.NOT_FOUND)
 
         def do_POST(self) -> None:
             route = urlparse(self.path).path
-            if route not in ("/api/replay", "/api/state/step", "/api/state/example", "/api/state/validate"):
+            if route not in POST_ROUTES:
                 self._json({"error": "This route does not exist."}, HTTPStatus.NOT_FOUND)
                 return
             if self.headers.get_content_type() != "application/json":
@@ -199,16 +212,32 @@ def _handler(run_dir: Path, device: str) -> type[BaseHTTPRequestHandler]:
                     result = _replay(run_dir, device, payload)
                 elif route == "/api/state/step":
                     result = _state_step(run_dir, device, payload)
+                elif route == "/api/play/new":
+                    seats = _integer(payload, "players", 3, 3, 5)
+                    human = _integer(payload, "human_seat", 0, 0, seats - 1)
+                    seed = _integer(payload, "seed", PREVIEW_SEED, 0, 2**32 - 1)
+                    agent = _agent(run_dir, payload.get("agent", "heuristic"), device)
+                    result = matches.create(seats, human, agent, seed)
+                elif route == "/api/play/move":
+                    result = matches.move(payload.get("id"), payload.get("revision"), payload.get("action_id"))
+                elif route == "/api/play/advance":
+                    result = matches.advance(payload.get("id"), payload.get("revision"))
                 elif route == "/api/state/validate":
                     raw_state = payload.get("state")
                     if not isinstance(raw_state, dict):
-                        raise ValueError("Paste a JSON object containing a game state.")
+                        raise ValueError("The position is missing board and game details.")
                     game = Game.from_dict(raw_state, seed=None if "rng_state" in raw_state else PREVIEW_SEED)
                     result = {"state": game.to_dict()}
                 else:
                     seats = _integer(payload, "players", 3, 3, 5)
                     seed = _integer(payload, "seed", PREVIEW_SEED, 0, 2**32 - 1)
                     result = {"state": _opening(seats, seed)}
+            except MatchNotFound as exc:
+                self._json({"error": str(exc)}, HTTPStatus.NOT_FOUND)
+                return
+            except StaleMatch as exc:
+                self._json({"error": str(exc)}, HTTPStatus.CONFLICT)
+                return
             except (ValueError, KeyError, TypeError, IndexError) as exc:
                 self._json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
                 return
@@ -224,7 +253,7 @@ def _handler(run_dir: Path, device: str) -> type[BaseHTTPRequestHandler]:
     return DashboardHandler
 
 
-def serve(run_dir: str | Path = "runs/default", host: str = "127.0.0.1", port: int = 8765, device: str = "cpu") -> None:
+def serve(run_dir: str | Path = DEFAULT_RUN_DIRECTORY, host: str = "127.0.0.1", port: int = 8765, device: str = "cpu") -> None:
     """Serve a dashboard for the given training run until interrupted."""
     with ThreadingHTTPServer((host, port), _handler(Path(run_dir).resolve(), device)) as server:
         print(f"Atlas Arena dashboard at http://{host}:{server.server_port}", flush=True)
@@ -236,7 +265,7 @@ def serve(run_dir: str | Path = "runs/default", host: str = "127.0.0.1", port: i
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--run-dir", default="runs/default", help="Directory containing metrics.jsonl and checkpoints/")
+    parser.add_argument("--run-dir", default=DEFAULT_RUN_DIRECTORY, help="Directory containing metrics.jsonl and checkpoints/")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", default=8765, type=int)
     parser.add_argument("--device", default="cpu", help="PyTorch device for loading policies")

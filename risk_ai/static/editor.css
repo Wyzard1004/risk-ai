@@ -1,0 +1,49 @@
+#state-view .state-grid { grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr); }
+#state-form { padding: 0; min-width: 0; }
+#state-properties, .editor-hand { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+
+.editor-example {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--muted);
+  font-size: .8rem;
+}
+.editor-example button { white-space: nowrap; }
+.editor-block { padding: 15px 17px; }
+.editor-block + .editor-block { border-top: 1px solid var(--line); }
+.editor-block h2 { font: 400 1.23rem/1.3 Georgia, serif; margin: 0 0 11px; }
+.editor-fields, .editor-hand { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 11px; }
+.editor-fields label, .editor-hand label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: .77rem;
+  font-weight: 650;
+}
+.editor-fields input, .editor-fields select, .editor-hand input { width: 100%; min-width: 0; }
+.editor-fields .editor-wide { grid-column: 1 / -1; }
+.editor-conditional { margin-top: 10px; }
+.editor-note { color: var(--muted); font-size: .77rem; line-height: 1.5; margin-top: 8px; }
+.editor-more { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 12px; }
+.editor-more summary { cursor: pointer; color: var(--green); font-weight: 650; font-size: .82rem; }
+.editor-hand { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 8px; }
+.editor-hand legend { font-weight: 650; font-size: .79rem; margin-bottom: 3px; }
+.editor-fields .editor-check { display: flex; align-items: center; }
+.editor-fields .editor-check input { width: auto; accent-color: var(--green); }
+.editor-run { width: 100%; margin-top: 12px; }
+.editor-status:not(:empty) { margin: 0 17px 13px; }
+
+#state-map { cursor: crosshair; }
+.editor-map-tip { margin: 0 14px 13px; color: var(--muted); font-size: .79rem; line-height: 1.45; }
+#state-actions { padding-bottom: 10px; }
+
+@media (max-width: 920px) {
+  #state-view .state-grid { grid-template-columns: minmax(0, 1.3fr) minmax(270px, 1fr); }
+}
+@media (max-width: 690px) {
+  #state-view .state-grid { grid-template-columns: minmax(0, 1fr); }
+  .editor-example { width: 100%; }
+}

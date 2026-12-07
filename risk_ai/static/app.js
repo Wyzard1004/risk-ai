@@ -33,15 +33,15 @@ const CHART_METRICS = {
 
 let board;
 let cells;
+let seaRoutes;
+let wrapRoutes;
 let opening;
 let metrics = [];
 let checkpoints = [];
 let replay;
 let frameIndex = 0;
 let playbackTimer;
-let statePosition;
 let arenaBusy = false;
-let stateBusy = false;
 const maps = new Map();
 
 function amount(value) {
@@ -82,7 +82,7 @@ async function request(url, payload) {
   };
   const response = await fetch(url, options);
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "The request failed.");
+  if (!response.ok) throw Object.assign(new Error(data.error || "The request failed."), { status: response.status });
   return data;
 }
 
@@ -94,7 +94,7 @@ function status(id, message, failed = false) {
 
 function changeView(focusHeading = false) {
   const name = location.hash.slice(1);
-  const view = ["training", "arena", "state"].includes(name) ? name : "training";
+  const view = ["training", "arena", "play", "state"].includes(name) ? name : "training";
   document.querySelectorAll(".view").forEach((section) => {
     section.hidden = section.id !== view + "-view";
   });
@@ -336,16 +336,25 @@ function makeCells() {
   });
 }
 
-function tracePolygon(ctx, points) {
-  ctx.beginPath();
+function tracePolygon(ctx, points, begin = true) {
+  if (begin) ctx.beginPath();
   ctx.moveTo(...points[0]);
   for (const vertex of points.slice(1)) ctx.lineTo(...vertex);
   ctx.closePath();
 }
 
+function traceRegion(ctx, region) {
+  tracePolygon(ctx, region.outline);
+  for (const island of region.islands || []) tracePolygon(ctx, island, false);
+}
+
+function routeKey(first, second) {
+  return Math.min(first, second) + ":" + Math.max(first, second);
+}
+
 function traceRoute(ctx, first, second) {
   ctx.beginPath();
-  if (Math.abs(first.x - second.x) < 620) {
+  if (!wrapRoutes.has(routeKey(first.id, second.id))) {
     ctx.moveTo(first.x, first.y);
     ctx.lineTo(second.x, second.y);
     return;
@@ -418,7 +427,7 @@ function drawMap(id) {
   for (const [source, target] of board.edges) {
     const first = board.territories[source];
     const second = board.territories[target];
-    if (first.region === second.region) continue;
+    if (!seaRoutes.has(routeKey(source, target))) continue;
     traceRoute(ctx, first, second);
     ctx.strokeStyle = "#d2be86a9";
     ctx.lineWidth = 2.5;
@@ -427,7 +436,7 @@ function drawMap(id) {
   }
   ctx.setLineDash([]);
   for (const region of board.regions) {
-    tracePolygon(ctx, region.outline);
+    traceRegion(ctx, region);
     ctx.fillStyle = region.color;
     ctx.fill();
     ctx.save();
@@ -443,7 +452,7 @@ function drawMap(id) {
       ctx.stroke();
     }
     ctx.restore();
-    tracePolygon(ctx, region.outline);
+    traceRegion(ctx, region);
     ctx.strokeStyle = "#e0cb9294";
     ctx.lineWidth = 2.2;
     ctx.stroke();
@@ -452,7 +461,7 @@ function drawMap(id) {
   for (const [source, target] of board.edges) {
     const first = board.territories[source];
     const second = board.territories[target];
-    if (first.region !== second.region) continue;
+    if (seaRoutes.has(routeKey(source, target))) continue;
     traceRoute(ctx, first, second);
     ctx.strokeStyle = "#142e2873";
     ctx.lineWidth = 2;
@@ -472,7 +481,7 @@ function drawMap(id) {
   for (const territory of board.territories) {
     const owner = state?.owners[territory.id];
     const color = PALETTE[owner] || "#d5d0a8";
-    const selected = territory === target || territory === source;
+    const selected = territory.id === view.selectedId || territory === target || territory === source;
     const garrison = state?.troops[territory.id];
     ctx.beginPath();
     ctx.arc(territory.x, territory.y, selected ? radius + 2 : radius, 0, 2 * Math.PI);
@@ -487,9 +496,9 @@ function drawMap(id) {
   ctx.restore();
 }
 
-function setMap(id, state, action = null) {
+function setMap(id, state, action = null, selectedId = null) {
   const canvas = byId(id);
-  maps.set(id, { state, action });
+  maps.set(id, { state, action, selectedId });
   if (state) {
     const occupied = state.owners.filter((owner) => owner >= 0).length;
     canvas.setAttribute("aria-label", "Atlas Arena map. " + state.players + " players, " + occupied
@@ -498,14 +507,37 @@ function setMap(id, state, action = null) {
   drawMap(id);
 }
 
+function polygonContains(points, x, y) {
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [xi, yi] = points[i];
+    const [xj, yj] = points[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function territoryAt(id, event) {
+  const view = maps.get(id);
+  if (!view?.scale || !view.state) return null;
+  const rect = byId(id).getBoundingClientRect();
+  const x = (event.clientX - rect.left - view.xOffset) / view.scale;
+  const y = (event.clientY - rect.top - view.yOffset) / view.scale;
+  const distance = (tile) => (tile.x - x) ** 2 + (tile.y - y) ** 2;
+  const nearest = (tiles) => tiles.reduce((best, tile) => best === null || distance(tile) < distance(best) ? tile : best, null);
+  const marker = nearest(board.territories);
+  if (marker && distance(marker) <= Math.max(18, 9 / view.scale) ** 2) return marker;
+  const region = board.regions.find((item) => polygonContains(item.outline, x, y)
+    || item.islands?.some((outline) => polygonContains(outline, x, y)));
+  return region ? nearest(board.territories.filter((tile) => tile.region === region.id)) : null;
+}
+
 function updateMapTooltip(id, tooltipId, event) {
   const view = maps.get(id);
   const tooltip = byId(tooltipId);
   const rect = event.currentTarget.getBoundingClientRect();
   if (!view?.scale || !view.state) return;
-  const x = (event.clientX - rect.left - view.xOffset) / view.scale;
-  const y = (event.clientY - rect.top - view.yOffset) / view.scale;
-  const nearby = board.territories.find((tile) => Math.hypot(tile.x - x, tile.y - y) < Math.max(23, 12 / view.scale));
+  const nearby = territoryAt(id, event);
   tooltip.hidden = !nearby;
   if (!nearby) return;
   const owner = view.state.owners[nearby.id];
@@ -518,10 +550,10 @@ function updateMapTooltip(id, tooltipId, event) {
 
 function renderCanvases() {
   drawChart();
-  for (const name of ["preview-map", "arena-map", "state-map"]) drawMap(name);
+  for (const name of ["preview-map", "arena-map", "play-map", "state-map"]) drawMap(name);
 }
 
-function updateLegend(id, state, agents) {
+function updateLegend(id, state, agents, humanSeat = null) {
   const target = byId(id);
   if (!state) {
     target.replaceChildren();
@@ -537,9 +569,10 @@ function updateLegend(id, state, agents) {
     const mark = document.createElement("i");
     mark.style.backgroundColor = PALETTE[index];
     mark.setAttribute("aria-hidden", "true");
-    const label = playerName(index) + " · " + count;
+    const seat = index === humanSeat ? playerName(index) + " (you)" : playerName(index);
+    const label = seat + " · " + count;
     token.append(mark, label);
-    token.setAttribute("aria-label", playerName(index) + ", " + count + " territories");
+    token.setAttribute("aria-label", seat + ", " + count + " territories");
     if (agents?.[index]) token.title = policyName(agents[index]);
     return token;
   });
@@ -564,6 +597,7 @@ function updateTerritories(id, state) {
 function actionLabel(frame) {
   const action = frame.event || frame.action;
   if (!action) return "Opening position";
+  if (action.label) return action.label;
   const source = territoryName(action.source);
   const target = territoryName(action.target);
   const quantity = action.amount;
@@ -584,7 +618,7 @@ function actionLabel(frame) {
 function actionDetail(frame, index) {
   const event = frame.event;
   let detail = "#" + index + " · " + playerName(frame.actor);
-  if (event?.attack_roll) {
+  if (event?.attack_roll && !event.label) {
     detail += " · Rolls " + event.attack_roll.join(",") + " vs " + event.defense_roll.join(",");
     detail += " · Losses " + event.attack_losses + " / " + event.defense_losses;
   }
@@ -710,80 +744,26 @@ async function runArena(event) {
   }
 }
 
-function currentStatePayload() {
-  const raw = byId("state-json").value.trim();
-  try {
-    return JSON.parse(raw);
-  } catch {
-    throw new Error("Enter a valid JSON game state.");
-  }
-}
-
-function showState(state, frames = [], replaceInput = false) {
-  statePosition = state;
-  const action = frames.at(-1);
-  setMap("state-map", state, action?.event || action?.action);
-  updateLegend("state-legend", state);
-  updateTerritories("state-territories", state);
-  byId("state-position").textContent = positionLabel(state);
-  byId("state-phase").textContent = PHASE_LABELS[state.phase];
-  byId("state-download").disabled = false;
-  if (replaceInput) {
-    const input = byId("state-json");
-    input.value = displayJson(state);
-    input.scrollTop = 0;
-  }
-  const list = byId("state-moves");
-  const first = Math.max(1, frames.length - 40);
-  list.replaceChildren(...frames.slice(first).map((frame, index) => actionItem(frame, index + first)));
-}
-
-function displayJson(state) {
-  const properties = Object.entries(state).map(([key, value]) => "  " + JSON.stringify(key) + ": " + JSON.stringify(value));
-  return "{\n" + properties.join(",\n") + "\n}";
-}
-
-async function stateRequest(url, payload, completion, replaceInput = true) {
-  if (stateBusy) return;
-  stateBusy = true;
-  const buttons = ["load-example", "state-preview", "state-run"].map(byId);
-  buttons.forEach((button) => { button.disabled = true; });
-  status("state-status", "Working…");
-  try {
-    const result = await request(url, payload());
-    showState(result.state, result.frames, replaceInput);
-    status("state-status", completion(result));
-  } catch (error) {
-    status("state-status", error.message, true);
-  } finally {
-    stateBusy = false;
-    buttons.forEach((button) => { button.disabled = false; });
-  }
-}
-
-function exportState() {
-  if (!statePosition) return;
-  const data = new Blob([displayJson(statePosition) + "\n"], { type: "application/json" });
-  const url = URL.createObjectURL(data);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "atlas-position.json";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+function renderMoves(id, frames, limit = 40) {
+  const first = Math.max(1, frames.length - limit);
+  byId(id).replaceChildren(...frames.slice(first).map((frame, index) => actionItem(frame, index + first)));
 }
 
 async function loadBoard() {
   try {
     const data = await request("/api/board");
     board = data.board;
+    const seaEdges = board.sea_edges || board.edges.filter(([first, second]) => board.territories[first].region !== board.territories[second].region);
+    seaRoutes = new Set(seaEdges.map(([first, second]) => routeKey(first, second)));
+    wrapRoutes = new Set((board.wrap_edges || []).map(([first, second]) => routeKey(first, second)));
     cells = makeCells();
     opening = data.opening;
     byId("board-summary").textContent = board.territories.length + " territories · " + board.regions.length + " regions";
     setMap("preview-map", opening);
     updateLegend("preview-legend", opening);
     if (!replay) showArenaFrame();
-    drawMap("state-map");
-    updateTerritories("state-territories", statePosition);
+    renderEditor();
+    renderPlay();
   } catch (error) {
     byId("board-summary").textContent = "Map unavailable. Reload to retry.";
   }
@@ -809,39 +789,12 @@ function init() {
     stopPlayback();
     chooseArenaFrame(Number(event.target.value));
   });
-  byId("load-example").addEventListener("click", () => {
-    stateRequest("/api/state/example", () => ({}), () => "Example position loaded.");
-  });
-  byId("state-preview").addEventListener("click", () => {
-    stateRequest("/api/state/validate", () => ({ state: currentStatePayload() }), () => "Position loaded.", false);
-  });
-  byId("state-form").addEventListener("submit", (event) => {
-    event.preventDefault();
-    stateRequest("/api/state/step", () => ({
-      state: currentStatePayload(),
-      agent: byId("state-agent").value,
-      until: byId("state-until").value,
-    }), (result) => resultLabel(result) + " · " + amount(result.actions) + (result.actions === 1 ? " action" : " actions"));
-  });
-  byId("state-file").addEventListener("change", async (event) => {
-    const file = event.target.files[0];
-    if (!file) return;
-    try {
-      if (file.size > 950_000) throw new Error("Choose a JSON file smaller than 950 KB.");
-      byId("state-json").value = await file.text();
-      await stateRequest("/api/state/validate", () => ({ state: currentStatePayload() }), () => "Position loaded.", false);
-    } catch (error) {
-      status("state-status", error.message, true);
-    } finally {
-      event.target.value = "";
-    }
-  });
-  byId("state-download").addEventListener("click", exportState);
+  setupEditor();
+  setupPlay();
   byId("arena-territories").addEventListener("toggle", () => {
     updateTerritories("arena-territories", replay?.frames[frameIndex]?.state || opening);
   });
-  byId("state-territories").addEventListener("toggle", () => updateTerritories("state-territories", statePosition));
-  for (const [name, tooltip] of [["arena-map", "arena-tooltip"], ["state-map", "state-tooltip"]]) {
+  for (const [name, tooltip] of [["arena-map", "arena-tooltip"], ["play-map", "play-tooltip"], ["state-map", "state-tooltip"]]) {
     byId(name).addEventListener("pointermove", (event) => updateMapTooltip(name, tooltip, event));
     byId(name).addEventListener("pointerleave", () => { byId(tooltip).hidden = true; });
   }
@@ -851,4 +804,4 @@ function init() {
   setInterval(updateOverview, 4000);
 }
 
-init();
+document.addEventListener("DOMContentLoaded", init);
