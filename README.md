@@ -1,6 +1,6 @@
 # Atlas Arena
 
-Atlas Arena is a reinforcement-learning lab for a 3–5-player world-conquest game. Play on an Earth board with 40 original territories, edit positions on the map, and train and evaluate policies against each other.
+Atlas Arena is a reinforcement-learning lab for a 3–5-player world-conquest game. Play on a 42-territory Earth board, edit positions on the map, and train and evaluate policies against each other.
 
 ## Install
 
@@ -74,7 +74,7 @@ The table shows median throughput over the final four updates of an eight-update
 
 ## Game rules
 
-The Earth board has 42 original territories across six continents. Land borders and sea lanes are bidirectional. The coastlines use public-domain geographic data. [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/)
+The Earth board has 42 geographically named territories across six continents. Land borders and sea lanes are bidirectional. The coastlines use public-domain geographic data. [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/)
 
 | Phase | Rules |
 | --- | --- |
