@@ -2,7 +2,7 @@ import json
 from random import Random
 import unittest
 
-from risk_ai.board import ADJACENCY, BOARD_ID, EDGES, SEA_EDGES, TERRITORIES, WRAP_EDGES, board_data
+from risk_ai.board import ADJACENCY, BOARD_ID, EDGES, REGION_TERRITORIES, SEA_EDGES, TERRITORIES, WRAP_EDGES, board_data
 from risk_ai.game import ACTIONS, ACTION_IDS, Action, Game
 
 
@@ -89,6 +89,8 @@ class GameTests(unittest.TestCase):
 
     def test_earth_routes_are_connected_and_states_are_board_specific(self):
         self.assertEqual(board_data()["id"], BOARD_ID)
+        self.assertEqual(len(TERRITORIES), 42)
+        self.assertEqual(tuple(map(len, REGION_TERRITORIES)), (9, 4, 7, 6, 12, 4))
         self.assertEqual(len(EDGES), len(set(EDGES)))
         self.assertTrue(set(WRAP_EDGES) <= set(SEA_EDGES) <= set(EDGES))
         frontier = [0]
@@ -106,8 +108,9 @@ class GameTests(unittest.TestCase):
             Game.from_dict(dict(state, board="other-board"))
         state.pop("board")
         self.assertEqual(Game.from_dict(state).to_dict()["board"], BOARD_ID)
-        with self.assertRaisesRegex(ValueError, "Meridian"):
-            Game.from_dict(dict(state, owners=state["owners"][:32], troops=state["troops"][:32]))
+        for size, name in ((32, "Meridian board"), (40, "40-territory Earth board")):
+            with self.subTest(size=size), self.assertRaisesRegex(ValueError, name):
+                Game.from_dict(dict(state, owners=state["owners"][:size], troops=state["troops"][:size]))
 
 
 if __name__ == "__main__":

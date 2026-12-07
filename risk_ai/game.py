@@ -368,8 +368,10 @@ class Game:
             raise ValueError("state must include players, owners, troops and phase")
         if state.get("board", BOARD_ID) != BOARD_ID:
             raise ValueError(f"This position belongs to a different board. The active board is {BOARD_ID}.")
-        if "board" not in state and isinstance(state["owners"], list) and len(state["owners"]) == 32:
-            raise ValueError("This position uses the previous 32-territory Meridian board. The Earth board has 40 territories.")
+        if "board" not in state and isinstance(state["owners"], list):
+            previous_board = {32: "32-territory Meridian board", 40: "40-territory Earth board"}.get(len(state["owners"]))
+            if previous_board:
+                raise ValueError(f"This position uses the previous {previous_board}. The active Earth board has {TERRITORY_COUNT} territories.")
         game = cls(state["players"], seed, state.get("max_turns", 200))
         for key in STATE_FIELDS:
             if key in state:

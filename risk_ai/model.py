@@ -209,7 +209,7 @@ def checkpoint_metadata(model: ActorCritic, heuristic_weight: float) -> dict:
 def read_checkpoint(path: Path) -> dict:
     data = torch.load(path, map_location="cpu", weights_only=True)
     if isinstance(data, dict) and data.get("board") != BOARD_ID:
-        raise ValueError(f"{path.name} was trained for a different board. Choose an Earth board checkpoint.")
+        raise ValueError(f"{path.name} was trained for a different board. Choose a checkpoint for {BOARD_ID}.")
     if (
         not isinstance(data, dict)
         or data.get("checkpoint_version") != CHECKPOINT_VERSION

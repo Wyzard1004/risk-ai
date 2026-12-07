@@ -206,12 +206,32 @@
               <div><h2 id="position-title">Position</h2><p id="state-position">Loading the map…</p></div>
               <span class="phase-pill" id="state-phase">Ready</span>
             </div>
-            <div class="map-wrap large-map">
+            <div class="map-wrap large-map" id="state-map-wrap">
               <canvas id="state-map" role="img" aria-label="Position editor map" aria-describedby="state-map-tip"></canvas>
               <output class="map-tooltip" id="state-tooltip" hidden></output>
+              <section class="editor-tile-popup" id="state-tile-popup" role="dialog" aria-labelledby="state-tile-title" hidden>
+                <div class="editor-tile-head">
+                  <h3 id="state-tile-title"></h3>
+                  <button type="button" id="state-close-tile-popup" aria-label="Close territory editor">×</button>
+                </div>
+                <label class="editor-tile-field"><span>Owner</span><select id="state-owner"></select></label>
+                <div class="editor-tile-field">
+                  <label for="state-troops">Troops</label>
+                  <div class="editor-troop-stepper" id="state-troop-stepper">
+                    <button type="button" id="state-troops-minus" aria-label="Remove a troop">−</button>
+                    <input type="number" id="state-troops" min="0" max="9999" step="1" aria-describedby="state-troop-tip">
+                    <button type="button" id="state-troops-plus" aria-label="Add a troop">+</button>
+                  </div>
+                </div>
+                <p id="state-troop-tip" class="editor-wheel-tip">Scroll over the troop count to adjust it.</p>
+              </section>
             </div>
             <div class="map-footer"><div class="seat-legend" id="state-legend" aria-label="Players and territory counts"></div></div>
-            <p class="editor-map-tip" id="state-map-tip">Select a territory on the map or in the territory list to edit it.</p>
+            <p class="editor-map-tip" id="state-map-tip">Click a territory on the map to edit its owner and troops.</p>
+            <div class="editor-territory-picker" id="state-territory-picker">
+              <label>Select territory<select id="state-territory" disabled></select></label>
+              <button type="button" class="secondary" id="state-edit-territory" aria-haspopup="dialog" aria-controls="state-tile-popup" aria-expanded="false" disabled>Edit territory</button>
+            </div>
             <div class="position-actions" id="state-actions" hidden>
               <h3>Policy actions</h3>
               <ol id="state-moves" aria-label="Actions played from the edited position"></ol>
@@ -219,14 +239,6 @@
           </section>
           <form id="state-form" class="panel editor-controls">
             <fieldset id="state-properties" disabled>
-              <div class="editor-block">
-                <h2>Territory</h2>
-                <div class="editor-fields">
-                  <label class="editor-wide">Select territory<select id="state-territory"></select></label>
-                  <label>Owner<select id="state-owner"></select></label>
-                  <label>Troops<input type="number" id="state-troops" min="0" max="9999" step="1" required></label>
-                </div>
-              </div>
               <div class="editor-block">
                 <h2>Game position</h2>
                 <div class="editor-fields">

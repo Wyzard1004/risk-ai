@@ -28,7 +28,7 @@ python -m risk_ai dashboard
 
 Open `http://127.0.0.1:8765`. In **Play**, choose a seat and an opponent policy, then pick territories on the map or with the keyboard-accessible selectors. AI players act between your turns, including when you need to roll defense dice. Your current game can be recovered on browser refresh while the dashboard server is running.
 
-In **State editor**, select a territory to set its owner and troop count. Use the position controls to set the phase, active player, turn, and cards. Choose a policy and how far to advance the edited position.
+In **State editor**, click a territory to open its menu on the map. Change its owner or adjust its troop count with the mouse wheel over the troop field. The territory picker opens the same controls by keyboard. Use the position controls to set the phase, active player, turn, and cards, then select a policy to advance the edited position.
 
 ## Train and watch
 
@@ -36,7 +36,7 @@ In **State editor**, select a territory to set its owner and troop count. Use th
 python -m risk_ai train --device auto --players 3 4 5 --updates 30
 ```
 
-The default `runs/world` directory stores metrics and checkpoints for the Earth board. The dashboard reads those files while training continues. Checkpoints are tied to their training board. Earlier Meridian runs are kept in `runs/default`.
+The default `runs/world-42` directory stores metrics and checkpoints for the 42-territory Earth board. The dashboard reads those files while training continues. Checkpoints are tied to their training board. Previous Earth and Meridian runs are in `runs/world` and `runs/default`.
 
 Set `--heuristic-weight 0` to train a policy without heuristic assistance. The default schedule starts with a heuristic prior and decays it to zero over 100 updates. Use `--device cuda` to require CUDA or `--device cpu` for a CPU run.
 
@@ -47,13 +47,13 @@ The **Arena** tab places two selected policies in alternating seats and records 
 Play a four-seat tournament with two checkpoints and two heuristic seats. The tournament rotates the seat assignments and can export a separate replay.
 
 ```sh
-python -m risk_ai arena --agents runs/world/checkpoints/update-000010.pt runs/world/checkpoints/update-000030.pt --players 4 --games 12 --replay runs/world/sample-replay.json
+python -m risk_ai arena --agents runs/world-42/checkpoints/update-000010.pt runs/world-42/checkpoints/update-000030.pt --players 4 --games 12 --replay runs/world-42/sample-replay.json
 ```
 
 Use `--opponent` to put a saved policy in the training arena. The other opponent seats come from the rotating league of frozen self-play snapshots. Resume restores the model, optimizer, and counters, and starts new matches.
 
 ```sh
-python -m risk_ai train --resume runs/world/checkpoints/update-000030.pt --opponent runs/world/checkpoints/update-000010.pt --updates 20
+python -m risk_ai train --resume runs/world-42/checkpoints/update-000030.pt --opponent runs/world-42/checkpoints/update-000010.pt --updates 20
 ```
 
 Run `python -m risk_ai train --help` for the full list of training controls. Pass `--rewards weights.json` to override the default reward weights. [Reward definitions](risk_ai/rewards.py)
@@ -74,7 +74,7 @@ The table shows median throughput over the final four updates of an eight-update
 
 ## Game rules
 
-The Earth board has 40 territories in six regions. Land borders and sea lanes are bidirectional. The coastlines use public-domain geographic data. [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/)
+The Earth board has 42 original territories across six continents. Land borders and sea lanes are bidirectional. The coastlines use public-domain geographic data. [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/)
 
 | Phase | Rules |
 | --- | --- |

@@ -38,6 +38,41 @@
 
 #state-map { cursor: crosshair; }
 .editor-map-tip { margin: 0 14px 13px; color: var(--muted); font-size: .79rem; line-height: 1.45; }
+.editor-territory-picker {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  margin: 0 14px 14px;
+}
+.editor-territory-picker label { display: grid; flex: 1; gap: 5px; min-width: 0; max-width: 240px; color: var(--muted); font-size: .77rem; font-weight: 650; }
+.editor-territory-picker button { flex: none; }
+
+.editor-tile-popup {
+  position: absolute;
+  z-index: 1;
+  width: 224px;
+  max-width: calc(100% - 16px);
+  max-height: calc(100% - 16px);
+  overflow: auto;
+  padding: 9px 11px 10px;
+  border: 1px solid #d8ddcf;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 6px 22px #0a211b9c;
+  cursor: auto;
+}
+.editor-tile-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 5px; }
+.editor-tile-head h3 { font: 400 1.02rem/1.15 Georgia, serif; overflow-wrap: anywhere; }
+.editor-tile-head button, .editor-troop-stepper button { padding: 0; border-radius: 5px; color: var(--green); font-weight: 700; }
+.editor-tile-head button { flex: none; width: 28px; height: 28px; border: 0; background: transparent; font-size: 1.2rem; line-height: 1; }
+.editor-tile-field { display: grid; grid-template-columns: 43px minmax(0, 1fr); align-items: center; gap: 2px; margin-top: 5px; font-size: .76rem; color: var(--muted); font-weight: 650; }
+.editor-tile-popup select, .editor-tile-popup input[type="number"] { min-height: 34px; padding: 4px 7px; font-size: .83rem; }
+.editor-troop-stepper { display: grid; grid-template-columns: 29px minmax(0, 1fr) 29px; align-items: stretch; gap: 3px; }
+.editor-troop-stepper button { border: 1px solid #ccd6cd; background: #f1f4eb; font-size: 1rem; }
+.editor-tile-head button:hover, .editor-troop-stepper button:hover:enabled { background: #e7eee3; }
+.editor-troop-stepper input { appearance: textfield; text-align: center; font-variant-numeric: tabular-nums; }
+.editor-troop-stepper input::-webkit-inner-spin-button, .editor-troop-stepper input::-webkit-outer-spin-button { appearance: none; }
+.editor-wheel-tip { margin-top: 6px; color: var(--muted); font-size: .7rem; line-height: 1.3; }
 #state-actions { padding-bottom: 10px; }
 
 @media (max-width: 920px) {
@@ -46,4 +81,9 @@
 @media (max-width: 690px) {
   #state-view .state-grid { grid-template-columns: minmax(0, 1fr); }
   .editor-example { width: 100%; }
+}
+@media (hover: none) {
+  .editor-wheel-tip { display: none; }
+  .editor-troop-stepper { grid-template-columns: 40px minmax(0, 1fr) 40px; }
+  .editor-troop-stepper button, .editor-tile-head button { min-height: 40px; }
 }

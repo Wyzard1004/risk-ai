@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass
 
 from ._coastlines import COASTLINES
 
-BOARD_ID = "earth-40-v1"
+BOARD_ID = "earth-42-v1"
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,33 +39,33 @@ REGIONS = (
 )
 
 TERRITORIES = (
-    Territory("Pacific Cordillera", 0, 106, 126),
+    Territory("Alaska Range", 0, 106, 126),
     Territory("Great Plains", 0, 214, 202),
     Territory("Boreal Shield", 0, 233, 134),
     Territory("Atlantic Seaboard", 0, 286, 191),
     Territory("Mexican Plateau", 0, 217, 267),
     Territory("Central Isthmus", 0, 267, 301),
     Territory("Greenland", 0, 383, 88),
+    Territory("Mackenzie Basin", 0, 174, 111),
+    Territory("Cascadia", 0, 164, 192),
     Territory("Caribbean Lowlands", 1, 306, 328),
-    Territory("Pacific Andes", 1, 292, 400),
-    Territory("Amazon Basin", 1, 328, 377),
-    Territory("Brazilian Highlands", 1, 369, 423),
-    Territory("Paraná Basin", 1, 344, 468),
-    Territory("Southern Cone", 1, 308, 529),
+    Territory("Central Andes", 1, 294, 410),
+    Territory("Eastern Amazon", 1, 365, 402),
+    Territory("Southern Cone", 1, 321, 497),
+    Territory("Iceland", 2, 448, 104),
     Territory("Atlantic Isles", 2, 489, 145),
     Territory("Iberian Plateau", 2, 489, 202),
     Territory("North Sea Coast", 2, 519, 157),
     Territory("Baltic Highlands", 2, 553, 111),
     Territory("Danube Basin", 2, 561, 183),
     Territory("Eastern Plain", 2, 611, 145),
-    Territory("Maghreb Coast", 3, 489, 233),
-    Territory("Western Sahel", 3, 486, 293),
-    Territory("Guinea Coast", 3, 483, 328),
-    Territory("Congo Basin", 3, 561, 366),
+    Territory("Saharan Rim", 3, 493, 271),
     Territory("Nile Valley", 3, 583, 274),
+    Territory("Congo Basin", 3, 550, 353),
     Territory("East African Rift", 3, 597, 366),
     Territory("Southern Plateau", 3, 567, 449),
-    Territory("West Siberia", 4, 689, 122),
+    Territory("Madagascar", 3, 628, 431),
+    Territory("Ob Basin", 4, 689, 122),
     Territory("Pacific Siberia", 4, 875, 122),
     Territory("Caspian Steppe", 4, 672, 195),
     Territory("Anatolian Crossroads", 4, 600, 214),
@@ -75,6 +75,8 @@ TERRITORIES = (
     Territory("East Asian Rim", 4, 808, 206),
     Territory("Southeast Peninsula", 4, 792, 297),
     Territory("Maritime Asia", 4, 817, 354),
+    Territory("Gobi Steppe", 4, 783, 162),
+    Territory("Japanese Archipelago", 4, 884, 215),
     Territory("New Guinea Highlands", 5, 894, 377),
     Territory("Western Outback", 5, 836, 445),
     Territory("Eastern Ranges", 5, 908, 464),
@@ -83,17 +85,18 @@ TERRITORIES = (
 
 # Route endpoints are territory indices. Every route is bidirectional.
 LAND_EDGES = (
-    (0, 1), (0, 2), (1, 2), (1, 3), (1, 4), (2, 3), (3, 4), (4, 5), (5, 7),
-    (7, 8), (7, 9), (8, 9), (8, 10), (8, 11), (9, 10), (10, 11), (11, 12),
-    (14, 15), (15, 16), (15, 17), (16, 17), (16, 18), (17, 18), (18, 26), (18, 28), (18, 29),
-    (19, 20), (19, 23), (20, 21), (20, 23), (21, 22), (22, 23), (22, 24), (22, 25),
-    (23, 24), (23, 29), (24, 25),
-    (26, 27), (26, 28), (26, 32), (26, 33), (27, 33), (28, 29), (28, 30), (28, 31),
-    (28, 32), (29, 30), (30, 31), (31, 32), (32, 33), (32, 34), (33, 34), (34, 35), (37, 38),
+    (0, 1), (0, 7), (0, 8), (1, 2), (1, 3), (1, 4), (1, 7), (1, 8), (2, 3), (2, 7),
+    (3, 4), (4, 5), (4, 8), (5, 9), (9, 10), (9, 11), (10, 11), (10, 12), (11, 12),
+    (15, 16), (15, 18), (16, 18), (17, 18), (17, 19), (18, 19), (19, 26), (19, 28), (19, 29),
+    (20, 21), (20, 22), (21, 22), (21, 23), (22, 23), (22, 24), (23, 24),
+    (26, 27), (26, 28), (26, 32), (26, 36), (27, 33), (27, 36), (28, 29), (28, 30), (28, 31),
+    (28, 32), (29, 30), (30, 31), (31, 32), (31, 34), (32, 33), (32, 34), (32, 36), (33, 34),
+    (33, 36), (39, 40),
 )
 SEA_EDGES = (
-    (0, 27), (2, 6), (3, 13), (6, 13), (10, 21), (13, 15), (14, 19), (17, 29),
-    (24, 30), (35, 36), (35, 37), (36, 37), (36, 38), (38, 39),
+    (0, 27), (2, 6), (3, 14), (6, 13), (11, 24), (13, 14), (13, 17), (14, 15), (14, 16), (15, 20),
+    (16, 17), (18, 29), (21, 30), (23, 25), (24, 25), (25, 35), (27, 37), (33, 37), (34, 35),
+    (35, 37), (35, 38), (35, 39), (38, 39), (38, 40), (40, 41),
 )
 WRAP_EDGES = ((0, 27),)
 EDGES = tuple(sorted(LAND_EDGES + SEA_EDGES))

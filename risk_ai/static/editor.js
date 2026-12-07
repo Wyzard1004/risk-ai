@@ -109,10 +109,59 @@ function changeEditorPhase(phase) {
   }
 }
 
-function selectEditorTerritory(id) {
+function openEditorPopup(id, focusOwner = false) {
   if (!editorState || editorBusy || !board.territories[id]) return;
   editorTerritory = id;
+  byId("state-tile-popup").hidden = false;
+  byId("state-tooltip").hidden = true;
+  byId("state-edit-territory").setAttribute("aria-expanded", "true");
   renderEditor();
+  if (focusOwner) byId("state-owner").focus({ preventScroll: true });
+}
+
+function closeEditorPopup(restoreFocus = false) {
+  const popup = byId("state-tile-popup");
+  if (popup.hidden) return;
+  if (document.activeElement === byId("state-troops")) document.activeElement.blur();
+  popup.hidden = true;
+  const trigger = byId("state-edit-territory");
+  trigger.setAttribute("aria-expanded", "false");
+  if (restoreFocus) trigger.focus({ preventScroll: true });
+}
+
+function positionEditorPopup() {
+  const popup = byId("state-tile-popup");
+  const marker = board?.territories[editorTerritory];
+  if (popup.hidden || !marker) return;
+  const map = byId("state-map-wrap");
+  const width = map.clientWidth;
+  const height = map.clientHeight;
+  if (!width || !height) return;
+  const scale = Math.min(width / BOARD_W, height / BOARD_H);
+  const margin = 8;
+  const gap = Math.max(16, 17 * scale);
+  const x = (width - BOARD_W * scale) / 2 + marker.x * scale;
+  const y = (height - BOARD_H * scale) / 2 + marker.y * scale;
+  const popupWidth = popup.offsetWidth;
+  const popupHeight = popup.offsetHeight;
+  let left = x - popupWidth / 2;
+  let top = y + gap + popupHeight <= height - margin ? y + gap : y - gap - popupHeight;
+  const fitsRight = x + gap + popupWidth <= width - margin;
+  const fitsLeft = x - gap - popupWidth >= margin;
+  if (fitsRight || fitsLeft) {
+    left = fitsRight ? x + gap : x - gap - popupWidth;
+    top = y - popupHeight / 2;
+  }
+  popup.style.left = Math.max(margin, Math.min(left, width - popupWidth - margin)) + "px";
+  popup.style.top = Math.max(margin, Math.min(top, height - popupHeight - margin)) + "px";
+}
+
+function adjustEditorTroops(direction) {
+  const input = byId("state-troops");
+  if (input.disabled) return;
+  const current = Number.isSafeInteger(input.valueAsNumber) ? input.valueAsNumber : editorState.troops[editorTerritory];
+  input.value = editorNumber(current + direction, Number(input.min), Number(input.max));
+  input.dispatchEvent(new Event("change"));
 }
 
 function editorNumber(value, min, max) {
@@ -208,13 +257,19 @@ function renderEditor() {
   const owner = state.owners[editorTerritory];
   const territory = byId("state-territory");
   territory.value = editorTerritory;
+  territory.disabled = editorBusy;
+  byId("state-edit-territory").disabled = editorBusy;
+  byId("state-tile-title").textContent = board.territories[editorTerritory].name;
   const ownerOptions = state.phase === "claim" || owner === -1 ? [[-1, "Unclaimed"], ...actorOptions] : actorOptions;
   editorOptions("state-owner", ownerOptions, owner);
+  byId("state-owner").disabled = editorBusy;
   const troops = byId("state-troops");
   const vacated = state.phase === "occupy" && state.pending_target === editorTerritory;
   troops.min = owner < 0 || vacated ? 0 : 1;
   troops.value = state.troops[editorTerritory];
-  troops.disabled = owner < 0 || vacated;
+  troops.disabled = editorBusy || owner < 0 || vacated;
+  byId("state-troops-minus").disabled = troops.disabled || Number(troops.value) <= Number(troops.min);
+  byId("state-troops-plus").disabled = troops.disabled || Number(troops.value) >= Number(troops.max);
   editorOptions("state-edit-phase", Object.entries(PHASE_LABELS).filter(([phase]) => phase !== "finished" || state.done), state.phase);
   editorOptions("state-player", actorOptions, state.turn_player);
   byId("state-player").disabled = state.phase === "claim";
@@ -245,6 +300,7 @@ function renderEditor() {
   const battle = state.pending_source >= 0 && state.pending_target >= 0
     ? { source: state.pending_source, target: state.pending_target } : null;
   setMap("state-map", state, last?.event || battle, editorTerritory);
+  positionEditorPopup();
   updateLegend("state-legend", state);
   byId("state-position").textContent = positionLabel(state);
   byId("state-phase").textContent = PHASE_LABELS[state.phase];
@@ -272,9 +328,9 @@ function editEditorControl(id, update) {
 
 async function editorRequest(url, payload) {
   if (editorBusy) return;
+  closeEditorPopup();
   editorBusy = true;
-  byId("state-properties").disabled = true;
-  byId("load-example").disabled = true;
+  renderEditor();
   status("state-status", "Working…");
   try {
     const result = await request(url, payload);
@@ -296,9 +352,35 @@ async function editorRequest(url, payload) {
 function setupEditor() {
   byId("state-map").addEventListener("click", (event) => {
     const territory = territoryAt("state-map", event);
-    if (territory) selectEditorTerritory(territory.id);
+    if (territory) openEditorPopup(territory.id, true);
+    else closeEditorPopup();
   });
-  byId("state-territory").addEventListener("change", (event) => selectEditorTerritory(Number(event.target.value)));
+  const popup = byId("state-tile-popup");
+  const picker = byId("state-territory-picker");
+  byId("state-territory").addEventListener("change", (event) => openEditorPopup(Number(event.target.value)));
+  byId("state-edit-territory").addEventListener("click", () => openEditorPopup(editorTerritory, true));
+  byId("state-close-tile-popup").addEventListener("click", () => closeEditorPopup(true));
+  byId("state-troops-minus").addEventListener("click", () => adjustEditorTroops(-1));
+  byId("state-troops-plus").addEventListener("click", () => adjustEditorTroops(1));
+  byId("state-troop-stepper").addEventListener("wheel", (event) => {
+    if (event.ctrlKey || event.deltaY === 0 || byId("state-troops").disabled) return;
+    event.preventDefault();
+    adjustEditorTroops(-Math.sign(event.deltaY));
+  }, { passive: false });
+  byId("state-troops").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") event.currentTarget.blur();
+  });
+  document.addEventListener("click", (event) => {
+    if (event.target !== byId("state-map") && !popup.contains(event.target) && !picker.contains(event.target)) closeEditorPopup();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || popup.hidden) return;
+    event.preventDefault();
+    closeEditorPopup(true);
+  });
+  window.addEventListener("hashchange", () => closeEditorPopup());
+  const resize = new ResizeObserver(positionEditorPopup);
+  resize.observe(byId("state-map-wrap"));
   editEditorControl("state-owner", (input) => {
     const owner = Number(input.value);
     editorState.owners[editorTerritory] = owner;
