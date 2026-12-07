@@ -58,7 +58,7 @@ TERRITORIES = (
     Territory("Northern Europe", 2, 519, 157),
     Territory("Scandinavia", 2, 553, 111),
     Territory("Southern Europe", 2, 561, 183),
-    Territory("Ukraine", 2, 599, 174),
+    Territory("Russia", 2, 611, 145),
     Territory("North Africa", 3, 493, 271),
     Territory("Egypt", 3, 583, 274),
     Territory("Central Africa", 3, 550, 353),
